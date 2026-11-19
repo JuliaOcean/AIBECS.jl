@@ -492,8 +492,9 @@ fig
 # ## Where to next
 
 # This example only fits two parameters of a single-tracer mismatch
-# objective on a moderate-resolution circulation; the multi-tracer,
-# multi-observation fit lives in [GNOM](https://github.com/MTEL-USC/GNOM).
+# objective on a moderate-resolution circulation; a simple multi-tracer,
+# multi-observation optimisation was done with [GNOM](https://github.com/MTEL-USC/GNOM)
+# and published by [**Pasquier et al.** (2022)](https://doi.org/10.5194/gmd-15-4625-2022).
 # See the [roadmap](@ref roadmap) for alternative parameter-estimation
 # backends (Turing, ImplicitDifferentiation, SciMLSensitivity), the
 # table-form `f_and_∇ₓf(ωs, ωp, grd, obs, ::Type{P})` for fitting against
