@@ -86,3 +86,4 @@ test_everything = [:Primeau_2x2x2, :TwoBoxModel, :Archer_etal_2000, :Haine_and_H
 end
 
 include("AO.jl")
+include("ETOPO.jl")

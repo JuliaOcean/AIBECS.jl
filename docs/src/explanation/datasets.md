@@ -9,7 +9,7 @@ package can build or fetch.
 ## Why downloads are deferred to first use
 
 The downloaded datasets are large (the OCIM2 transport matrices are ~29 MB
-each, OCIM2_48L is ~554 MB, ETOPO is ~400 MB compressed), and bundling them
+each, OCIM2_48L is ~554 MB, ETOPO1 is ~400 MB compressed), and bundling them
 would bloat every install for users who only need a subset. AIBECS instead
 uses [DataDeps.jl](https://github.com/oxinabox/DataDeps.jl) to declare each
 dataset as a *data dependency*: a named record with a URL, a checksum, and
@@ -87,6 +87,8 @@ the AWESOME-OCIM toolbox. These are hosted by their original maintainers
 |---|---|---|---|---|---|
 | `AeolianSources` | Chien (default) | 2°×2° seasonal aerosol deposition (fires, biofuels, dust, sea salt, biogenics, volcanoes, fossil fuels) | [Chien et al. (2016)](https://doi.org/10.1002/2015GB005334) | [link](https://zenodo.org/records/17869479/files/post.aerosols.2x2.seasonal.nc) | 1 |
 | `AeolianSources` | Kok | annual dust deposition by source region (DustCOMM) | [Kok et al. (2021)](https://doi.org/10.5194/acp-21-8169-2021) | [link](https://research.aos.ucla.edu/dustcomm/K21b/DustCOMM_source_region_wetdep_annual_PM20_abs.nc) | 6 |
+| `ETOPO` | ETOPO5 (default) | 5-arc-min global relief (uncompressed binary) | [NGDC (1993)](https://doi.org/10.7289/V5D798BF) | [link](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO5/TOPO/ETOPO5/ETOPO5.DAT) | 19 |
+| `ETOPO` | ETOPO2 | 2-arc-min global relief, ETOPO2v2c (zipped NetCDF) | [NGDC (2006)](https://doi.org/10.7289/V5J1012Q) | [link](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2/ETOPO2v2-2006/ETOPO2v2c/netCDF/ETOPO2v2c_f4_netCDF.zip) | 89 |
 | `ETOPO` | bedrock | 1-arc-min global relief, bedrock surface (compressed) | [Amante & Eakins (2009)](https://doi.org/10.7289/V5C8276M) | [link](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/bedrock/grid_registered/netcdf/ETOPO1_Bed_g_gdal.grd.gz) | 402 |
 | `ETOPO` | ice | 1-arc-min global relief, ice-surface (compressed) | [Amante & Eakins (2009)](https://doi.org/10.7289/V5C8276M) | [link](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/netcdf/ETOPO1_Ice_g_gdal.grd.gz) | 395 |
 | `GroundWaters` | (single) | coastal fresh-groundwater discharge shapefile | [Luijendijk et al. (2020)](https://doi.org/10.1038/s41467-020-15064-8); [PANGAEA dataset](https://doi.org/10.1594/PANGAEA.907641) | [link](https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-15064-8/MediaObjects/41467_2020_15064_MOESM8_ESM.zip) | 32 |
@@ -104,7 +106,7 @@ loading AIBECS. The DataDep names this package registers are:
 
 - `AIBECS-OCIM0.1`, `AIBECS-OCIM1_CTL`, `AIBECS-OCIM2_<variant>` (one per OCIM2 variant), `AIBECS-OCIM2_48L`, `AIBECS-OCCA`
 - `AIBECS-Chien_etal_2016`, `AIBECS-Kok_etal_2021`
-- `ETOPO_bedrock`, `ETOPO_ice`
+- `ETOPO_ETOPO5`, `ETOPO_ETOPO2`, `ETOPO_bedrock`, `ETOPO_ice`
 - `groundwater_discharge`
 - `AWESOME-OCIM`
 
