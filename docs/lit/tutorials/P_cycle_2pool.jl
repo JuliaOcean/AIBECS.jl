@@ -147,7 +147,7 @@ plotverticalintegral(U(DIP, p) * (mol / m^3 / s) .|> mmol / yr / m^3, grd, color
 plothorizontalslice(POP .* w(z, p) * (mol / m^3 * m / s) .|> mmol / yr / m^2, grd, depth = 500m, color = :inferno, rev = true)
 
 # Now let's make our model a little fancier and use a fine topographic map to refine the remineralization profile.
-# For this, we will use the ETOPO dataset, which can be downloaded by AIBECS via
+# For this, we will use the ETOPO dataset (ETOPO5 by default), which can be downloaded by AIBECS via
 
 using Distances   # required to activate the `AIBECSETOPOExt` extension
 using NCDatasets  # required to activate the `AIBECSETOPOExt` extension

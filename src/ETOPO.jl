@@ -1,9 +1,20 @@
 """
     ETOPO
 
-Access to the 1-arc-minute ETOPO1 global relief model (Amante and Eakins, 2009),
-either the bedrock (`:bedrock`) or ice-surface (`:ice`) variant. Provides
-[`ETOPO.load`](@ref) plus the bin-on-grid helpers [`fractiontopo`](@ref) and
+Access to the ETOPO global relief models:
+
+- `:ETOPO5` (default) — the 5-arc-minute ETOPO5 model (NGDC, 1993). The
+  lightest option (~19 MB download) and plenty for binning onto coarse
+  ocean grids.
+- `:ETOPO2` — the 2-arc-minute ETOPO2v2 model (NGDC, 2006), with about 6
+  times more points than ETOPO5 (~89 MB download).
+- `:bedrock` and `:ice` — the 1-arc-minute ETOPO1 model (Amante and
+  Eakins, 2009), bedrock or ice-surface variant, with 25 times more
+  points than ETOPO5 (~400 MB download each).
+
+The number in the name is the grid spacing in arc-minutes.
+
+Provides [`ETOPO.load`](@ref) plus the bin-on-grid helpers [`fractiontopo`](@ref) and
 [`roughnesstopo`](@ref) for mapping subgrid topography onto an `OceanGrid`.
 
 Loading the dataset requires `Distances` and `NCDatasets` so that the
@@ -19,26 +30,32 @@ using Downloads
 
 const DATA_FILE_NAME = Dict(
     :bedrock => "ETOPO1_Bed_g_gdal.grd",
-    :ice => "ETOPO1_Ice_g_gdal.grd"
+    :ice => "ETOPO1_Ice_g_gdal.grd",
+    :ETOPO2 => "ETOPO2v2c_f4.nc",
+    :ETOPO5 => "ETOPO5.DAT"
 )
 
 const URL = Dict(
     :bedrock => "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/bedrock/grid_registered/netcdf/ETOPO1_Bed_g_gdal.grd.gz",
-    :ice => "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/netcdf/ETOPO1_Ice_g_gdal.grd.gz"
+    :ice => "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/netcdf/ETOPO1_Ice_g_gdal.grd.gz",
+    :ETOPO2 => "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2/ETOPO2v2-2006/ETOPO2v2c/netCDF/ETOPO2v2c_f4_netCDF.zip",
+    :ETOPO5 => "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO5/TOPO/ETOPO5/ETOPO5.DAT"
 )
 
 # Create registry entry for ETOPO
-function register_ETOPO(data = :bedrock)
+function register_ETOPO(data = :ETOPO5)
+    haskey(URL, data) || throw(ArgumentError("Unknown ETOPO dataset `:$data`. Available: $(join(repr.(sort!(collect(keys(URL)))), ", "))."))
     register(
         DataDep(
             string("ETOPO_", data),
             """
             Reference:
-            $(citation()) [accessed $(Dates.today())]
+            $(citation(data)) [accessed $(Dates.today())]
             """,
             URL[data],
             sha2_256;
-            post_fetch_method = unpack
+            # ETOPO1 comes gzipped and ETOPO2 zipped; ETOPO5 is a plain binary file
+            post_fetch_method = data === :ETOPO5 ? identity : unpack
         )
     )
     return nothing
@@ -47,10 +64,18 @@ end
 
 """
     Z, lats, lons = ETOPO.load()
+    Z, lats, lons = ETOPO.load(:ETOPO5)
+    Z, lats, lons = ETOPO.load(:ETOPO2)
     Z, lats, lons = ETOPO.load(:bedrock)
     Z, lats, lons = ETOPO.load(:ice)
 
-Returns the fine resolution topography from ETOPO.
+Returns the fine resolution topography from ETOPO, as elevations `Z[i, j]`
+(in meters, positive up) at longitude `lons[i]` and latitude `lats[j]`
+(latitudes from south to north).
+
+The default, `:ETOPO5`, is the 5-arc-minute ETOPO5 model, the fastest to
+download and to bin onto a grid. `:ETOPO2` is the 2-arc-minute ETOPO2v2
+model, and `:bedrock` and `:ice` are the 1-arc-minute ETOPO1 variants.
 
 Requires `using Distances, NCDatasets` so that the `AIBECSETOPOExt`
 extension is activated.
@@ -63,7 +88,13 @@ function load(args...; kwargs...)
     error(msg)
 end
 
-citation() = "Amante, C. and B.W. Eakins, 2009. ETOPO1 1 Arc-Minute Global Relief Model: Procedures, Data Sources and Analysis. NOAA Technical Memorandum NESDIS NGDC-24. National Geophysical Data Center, NOAA. doi:10.7289/V5C8276M [access date]."
+citation(data = :ETOPO5) = data === :ETOPO5 ? citation_ETOPO5() :
+    data === :ETOPO2 ? citation_ETOPO2() : citation_ETOPO1()
+bibkey(data = :ETOPO5) = data === :ETOPO5 ? "NGDC_1993" :
+    data === :ETOPO2 ? "NGDC_2006" : "Amante_Eakins_2009"
+citation_ETOPO2() = "National Geophysical Data Center, 2006. 2-minute Gridded Global Relief Data (ETOPO2) v2. National Geophysical Data Center, NOAA. doi:10.7289/V5J1012Q [access date]."
+citation_ETOPO5() = "National Geophysical Data Center, 1993. 5-minute Gridded Global Relief Data (ETOPO5). National Geophysical Data Center, NOAA. doi:10.7289/V5D798BF [access date]."
+citation_ETOPO1() = "Amante, C. and B.W. Eakins, 2009. ETOPO1 1 Arc-Minute Global Relief Model: Procedures, Data Sources and Analysis. NOAA Technical Memorandum NESDIS NGDC-24. National Geophysical Data Center, NOAA. doi:10.7289/V5C8276M [access date]."
 
 """
     bintopo(Z, lat, lon, grd)
@@ -92,9 +123,13 @@ function bintopo(Z::AbstractArray{T, 2}, lats, lons, grd) where {T}
 end
 
 """
-    fractiontopo(grd)
+    fractiontopo(grd; data = :ETOPO5)
 
 Returns the fraction of subgrid sediments in each wet box of grd.
+
+The `data` keyword selects the ETOPO dataset to bin (see [`ETOPO.load`](@ref)).
+The default, ETOPO5, is the fastest; pass `data = :ETOPO2` or
+`data = :bedrock` (ETOPO1) for a finer source.
 
 Requires `using Distances, NCDatasets` so that the `AIBECSETOPOExt`
 extension is activated. Note that (i) points located above sea level
@@ -108,9 +143,14 @@ fractiontopo(bin3D, grd) = vectorize(bin3D ./ repeat(sum(bin3D, dims = 3), outer
 export fractiontopo
 
 """
-    roughnesstopo(grd)
+    roughnesstopo(grd; data = :ETOPO5)
 
 Estimates topographic roughness from ETOPO.
+
+The `data` keyword selects the ETOPO dataset to use (see [`ETOPO.load`](@ref)).
+The default, ETOPO5, is the fastest; pass `data = :ETOPO2` or
+`data = :bedrock` (ETOPO1) for a finer source. Note that the roughness
+estimate depends on the resolution of the source dataset.
 
 Requires `using Distances, NCDatasets` so that the `AIBECSETOPOExt`
 extension is activated.
